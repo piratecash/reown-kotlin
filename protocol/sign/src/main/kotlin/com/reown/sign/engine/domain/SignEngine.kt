@@ -3,6 +3,7 @@
 package com.reown.sign.engine.domain
 
 import com.reown.android.internal.common.crypto.kmr.KeyManagementRepository
+import com.reown.android.internal.common.di.AndroidCommonDITags
 import com.reown.android.internal.common.json_rpc.domain.link_mode.LinkModeJsonRpcInteractorInterface
 import com.reown.android.internal.common.model.AppMetaDataType
 import com.reown.android.internal.common.model.SDKError
@@ -12,6 +13,7 @@ import com.reown.android.internal.common.model.type.RelayJsonRpcInteractorInterf
 import com.reown.android.internal.common.scope
 import com.reown.android.internal.common.storage.metadata.MetadataStorageRepositoryInterface
 import com.reown.android.internal.common.storage.verify.VerifyContextStorageRepository
+import com.reown.android.internal.common.wcKoinApp
 import com.reown.android.internal.utils.CoreValidator.isExpired
 import com.reown.android.pairing.handler.PairingControllerInterface
 import com.reown.android.pulse.domain.InsertTelemetryEventUseCase
@@ -42,6 +44,7 @@ import com.reown.sign.engine.use_case.calls.GetPendingAuthenticateRequestUseCase
 import com.reown.sign.engine.use_case.calls.GetSessionProposalsUseCaseInterface
 import com.reown.sign.engine.use_case.calls.GetSessionsUseCaseInterface
 import com.reown.sign.engine.use_case.calls.GetVerifyContextByIdUseCaseInterface
+import com.reown.sign.engine.use_case.calls.LocalSessionsUseCaseInterface
 import com.reown.sign.engine.use_case.calls.PairUseCaseInterface
 import com.reown.sign.engine.use_case.calls.PingUseCaseInterface
 import com.reown.sign.engine.use_case.calls.ProposeSessionUseCaseInterface
@@ -89,6 +92,7 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
+import org.koin.core.qualifier.named
 
 internal class SignEngine(
     private val jsonRpcInteractor: RelayJsonRpcInteractorInterface,
@@ -121,6 +125,7 @@ internal class SignEngine(
     private val disconnectSessionUseCase: DisconnectSessionUseCaseInterface,
     private val decryptMessageUseCase: DecryptMessageUseCaseInterface,
     private val getSessionsUseCase: GetSessionsUseCaseInterface,
+    private val localSessionsUseCase: LocalSessionsUseCaseInterface,
     private val getPairingsUseCase: GetPairingsUseCaseInterface,
     private val getSessionProposalsUseCase: GetSessionProposalsUseCaseInterface,
     private val getVerifyContextByIdUseCase: GetVerifyContextByIdUseCaseInterface,
@@ -159,6 +164,7 @@ internal class SignEngine(
     DisconnectSessionUseCaseInterface by disconnectSessionUseCase,
     DecryptMessageUseCaseInterface by decryptMessageUseCase,
     GetSessionsUseCaseInterface by getSessionsUseCase,
+    LocalSessionsUseCaseInterface by localSessionsUseCase,
     GetPairingsUseCaseInterface by getPairingsUseCase,
     GetPendingRequestsUseCaseByTopicInterface by getPendingRequestsByTopicUseCase,
     GetPendingAuthenticateRequestUseCaseInterface by getPendingAuthenticateRequestUseCase,
@@ -178,6 +184,7 @@ internal class SignEngine(
 
     private val _engineEvent: MutableSharedFlow<EngineEvent> = MutableSharedFlow()
     val engineEvent: SharedFlow<EngineEvent> = _engineEvent.asSharedFlow()
+    private val isAuthenticateEnabled: Boolean get() = wcKoinApp.koin.getOrNull<Boolean>(named(AndroidCommonDITags.ENABLE_AUTHENTICATE)) == true
     val wssConnection: StateFlow<WSSConnectionState> = jsonRpcInteractor.wssConnectionState
 
     init {
@@ -455,8 +462,11 @@ internal class SignEngine(
         pairingController.storedPairingFlow
             .onEach { (pairingTopic, trace) ->
                 try {
-                    val pendingAuthenticateRequests =
+                    val pendingAuthenticateRequests = if (isAuthenticateEnabled) {
                         getPendingAuthenticateRequestUseCase.getPendingAuthenticateRequests().filter { request -> request.topic == pairingTopic }
+                    } else {
+                        emptyList()
+                    }
                     if (pendingAuthenticateRequests.isNotEmpty()) {
                         pendingAuthenticateRequests.forEach { request ->
                             val context = verifyContextStorageRepository.get(request.id) ?: VerifyContext(
@@ -474,7 +484,7 @@ internal class SignEngine(
                                 request.params.expiryTimestamp,
                                 context.toEngineDO()
                             )
-                            logger.log("Emitting pending authenticate request from active pairing: $sessionAuthenticateEvent")
+                            logger.log("Emitting pending authenticate request from active pairing: $pairingTopic, id: ${request.id}")
                             scope.launch { _engineEvent.emit(sessionAuthenticateEvent) }
                         }
                     } else {
@@ -497,7 +507,7 @@ internal class SignEngine(
                                 null
                             )
                             val sessionProposalEvent = EngineDO.SessionProposalEvent(proposal = proposal.toEngineDO(), context = context.toEngineDO())
-                            logger.log("Emitting session proposal from active pairing: $sessionProposalEvent")
+                            logger.log("Emitting session proposal from active pairing: $pairingTopic, id: ${proposal.requestId}")
                             trace.add(Trace.Pairing.EMIT_SESSION_PROPOSAL)
                             scope.launch { _engineEvent.emit(sessionProposalEvent) }
                         }

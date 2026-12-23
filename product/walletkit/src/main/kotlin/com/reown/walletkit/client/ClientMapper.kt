@@ -97,8 +97,12 @@ internal fun Sign.Model.Session.toWallet(): Wallet.Model.Session = Wallet.Model.
     requiredNamespaces.toWalletProposalNamespaces(),
     optionalNamespaces?.toWalletProposalNamespaces(),
     namespaces.toWallet(),
-    metaData
+    metaData,
+    ownerAccountId
 )
+
+@JvmSynthetic
+internal fun Sign.Model.StoredSession.toWallet(): Wallet.Model.StoredSession = Wallet.Model.StoredSession(topic, ownerAccountId, isAcknowledged)
 
 @JvmSynthetic
 internal fun List<Sign.Model.PendingRequest>.mapToPendingRequests(): List<Wallet.Model.PendingSessionRequest> = map { request ->
@@ -112,14 +116,8 @@ internal fun List<Sign.Model.PendingRequest>.mapToPendingRequests(): List<Wallet
 }
 
 @JvmSynthetic
-internal fun List<Sign.Model.SessionRequest>.mapToPendingSessionRequests(): List<Wallet.Model.SessionRequest> = map { request ->
-    Wallet.Model.SessionRequest(
-        request.topic,
-        request.chainId,
-        request.peerMetaData,
-        Wallet.Model.SessionRequest.JSONRPCRequest(request.request.id, request.request.method, request.request.params)
-    )
-}
+internal fun List<Sign.Model.SessionRequest>.mapToPendingSessionRequests(): List<Wallet.Model.SessionRequest> =
+    map { request -> request.toWallet() }
 
 @JvmSynthetic
 internal fun Sign.Model.SessionProposal.toWallet(): Wallet.Model.SessionProposal =
@@ -183,7 +181,8 @@ internal fun Sign.Model.SessionRequest.toWallet(): Wallet.Model.SessionRequest =
             id = request.id,
             method = request.method,
             params = request.params
-        )
+        ),
+        expiry = expiry
     )
 
 @JvmSynthetic

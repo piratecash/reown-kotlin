@@ -221,6 +221,7 @@ class SignProtocol(private val koinApp: KoinApplication = wcKoinApp) : SignInter
                     sessionNamespaces = approve.namespaces.toMapOfEngineNamespacesSession(),
                     sessionProperties = approve.properties,
                     scopedProperties = approve.scopedProperties,
+                    ownerAccountId = approve.ownerAccountId,
                     onSuccess = { onSuccess(approve) },
                     onFailure = { error -> onError(Sign.Model.Error(error)) }
                 )
@@ -455,6 +456,36 @@ class SignProtocol(private val koinApp: KoinApplication = wcKoinApp) : SignInter
             signEngine.getListOfSettledSessions().map(EngineDO.Session::toClientActiveSession)
                 .find { session -> session.topic == topic }
         }
+    }
+
+    @Throws(IllegalStateException::class)
+    override fun getAllSessionsForMigration(): List<Sign.Model.StoredSession> {
+        checkEngineInitialization()
+        return signEngine.getStoredSessions().map { session -> session.toStoredSession() }
+    }
+
+    @Throws(IllegalStateException::class)
+    override fun setSessionOwner(topic: String, accountId: String) {
+        checkEngineInitialization()
+        signEngine.setSessionOwner(topic, accountId)
+    }
+
+    @Throws(IllegalStateException::class)
+    override fun deleteSessionLocally(topic: String) {
+        checkEngineInitialization()
+        runBlocking { signEngine.deleteSessionLocally(topic) }
+    }
+
+    @Throws(IllegalStateException::class)
+    override fun deleteSessionsLocally(ownerAccountId: String) {
+        checkEngineInitialization()
+        runBlocking { signEngine.deleteSessionsLocally(ownerAccountId) }
+    }
+
+    @Throws(IllegalStateException::class)
+    override fun deleteAllSessionsLocally() {
+        checkEngineInitialization()
+        runBlocking { signEngine.deleteAllSessionsLocally() }
     }
 
     @Throws(IllegalStateException::class)

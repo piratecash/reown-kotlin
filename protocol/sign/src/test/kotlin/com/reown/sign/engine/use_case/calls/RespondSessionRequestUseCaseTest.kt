@@ -61,6 +61,7 @@ class RespondSessionRequestUseCaseTest {
     fun setUp() {
         every { logger.error(any() as String) } answers { }
         every { logger.error(any() as Exception) } answers { }
+        coEvery { verifyContextStorageRepository.delete(any()) } just Runs
     }
 
     @Test
@@ -153,7 +154,7 @@ class RespondSessionRequestUseCaseTest {
         every { sessionStorageRepository.isSessionValid(Topic(topic)) } returns true
         every { getPendingJsonRpcHistoryEntryByIdUseCase(jsonRpcResponse.id) } returns pendingRequest
         every { tvf.collect(any(), any(), any()) } returns Triple(listOf("rpcMethod"), listOf("contractAddress"), "chainId")
-        every { tvf.collectTxHashes(any(), any()) } returns listOf("hash")
+        every { tvf.collectTxHashes(any(), any(), any()) } returns listOf("hash")
         every { logger.log(any<String>()) } just Runs
         every { jsonRpcInteractor.publishJsonRpcResponse(any(), any(), any(), captureLambda(), any(), any(), any()) } answers {
             lambda<() -> Unit>().invoke()
@@ -210,7 +211,7 @@ class RespondSessionRequestUseCaseTest {
         every { sessionStorageRepository.isSessionValid(Topic(topic)) } returns true
         every { getPendingJsonRpcHistoryEntryByIdUseCase(jsonRpcResponse.id) } returns pendingRequest
         every { tvf.collect(any(), any(), any()) } returns Triple(listOf("rpcMethod"), listOf("contractAddress"), "chainId")
-        every { tvf.collectTxHashes(any(), any()) } returns listOf("hash")
+        every { tvf.collectTxHashes(any(), any(), any()) } returns listOf("hash")
         every { logger.log(any<String>()) } just Runs
         every { jsonRpcInteractor.publishJsonRpcResponse(any(), any(), any(), any(), captureLambda(), any(), any()) } answers {
             lambda<(Throwable) -> Unit>().invoke(Throwable("Publish fails"))

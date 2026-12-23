@@ -15,6 +15,7 @@ import com.reown.android.internal.common.model.type.EngineEvent
 import com.reown.android.internal.common.model.type.RelayJsonRpcInteractorInterface
 import com.reown.android.internal.common.scope
 import com.reown.android.internal.common.storage.metadata.MetadataStorageRepositoryInterface
+import com.reown.android.internal.common.storage.verify.VerifyContextStorageRepository
 import com.reown.android.internal.utils.CoreValidator.isExpired
 import com.reown.android.internal.utils.fiveMinutesInSeconds
 import com.reown.android.pulse.domain.InsertEventUseCase
@@ -46,6 +47,7 @@ internal class OnSessionRequestUseCase(
     private val sessionStorageRepository: SessionStorageRepository,
     private val metadataStorageRepository: MetadataStorageRepositoryInterface,
     private val resolveAttestationIdUseCase: ResolveAttestationIdUseCase,
+    private val verifyContextStorageRepository: VerifyContextStorageRepository,
     private val insertEventUseCase: InsertEventUseCase,
     private val clientId: String,
     private val logger: Logger
@@ -128,6 +130,13 @@ internal class OnSessionRequestUseCase(
         sessionPeerAppMetaData: AppMetaData?,
         verifyContext: VerifyContext
     ) {
+        // The attestation is resolved over the network: the session can be deleted meanwhile
+        if (!sessionStorageRepository.hasSession(request.topic)) {
+            logger.log("Session request dropped, no session on topic: ${request.topic}")
+            scope.launch { verifyContextStorageRepository.delete(request.id) }
+            return
+        }
+
         val sessionRequestEvent = EngineDO.SessionRequestEvent(params.toEngineDO(request, sessionPeerAppMetaData), verifyContext.toEngineDO())
         val event = if (sessionRequestEventsQueue.isEmpty()) {
             sessionRequestEvent

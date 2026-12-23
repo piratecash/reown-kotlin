@@ -33,7 +33,8 @@ internal data class SessionVO(
     val scopedProperties: Map<String, String>? = null,
     val isAcknowledged: Boolean,
     val pairingTopic: String,
-    val transportType: TransportType?
+    val transportType: TransportType?,
+    val ownerAccountId: String? = null
 ) : Sequence {
     val isPeerController: Boolean = peerPublicKey?.keyAsHex == controllerKey?.keyAsHex
     val isSelfController: Boolean = selfPublicKey.keyAsHex == controllerKey?.keyAsHex
@@ -51,7 +52,8 @@ internal data class SessionVO(
             namespaces: Map<String, EngineDO.Namespace.Session>,
             scopedProperties: Map<String, String>? = null,
             sessionProperties: Map<String, String>?,
-            pairingTopic: String
+            pairingTopic: String,
+            ownerAccountId: String?
         ): SessionVO {
             return SessionVO(
                 sessionTopic,
@@ -70,7 +72,8 @@ internal data class SessionVO(
                 scopedProperties = scopedProperties,
                 isAcknowledged = false,
                 pairingTopic = pairingTopic,
-                transportType = TransportType.RELAY
+                transportType = TransportType.RELAY,
+                ownerAccountId = ownerAccountId
             )
         }
 

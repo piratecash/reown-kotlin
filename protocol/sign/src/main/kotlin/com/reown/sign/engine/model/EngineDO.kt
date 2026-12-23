@@ -195,6 +195,7 @@ internal sealed class EngineDO {
         val optionalNamespaces: Map<String, Namespace.Proposal>?,
         val namespaces: Map<String, Namespace.Session>,
         val peerAppMetaData: AppMetaData?,
+        val ownerAccountId: String? = null,
     ) : EngineDO(), Sequence, EngineEvent
 
     data class Session(
@@ -205,6 +206,7 @@ internal sealed class EngineDO {
         val optionalNamespaces: Map<String, Namespace.Proposal>?,
         val namespaces: Map<String, Namespace.Session>,
         val peerAppMetaData: AppMetaData?,
+        val ownerAccountId: String? = null,
     ) : EngineDO(), Sequence, EngineEvent
 
     data class Event(

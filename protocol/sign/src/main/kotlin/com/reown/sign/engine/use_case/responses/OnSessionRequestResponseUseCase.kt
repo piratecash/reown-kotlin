@@ -49,7 +49,7 @@ internal class OnSessionRequestResponseUseCase(
                 )
             }
             val method = params.request.method
-            logger.log("Session request response received on topic: ${wcResponse.topic} - emitting: $result")
+            logger.log("Session request response received on topic: ${wcResponse.topic} - emitting, id: ${wcResponse.response.id}")
             _events.emit(EngineDO.SessionPayloadResponse(wcResponse.topic.value, params.chainId, method, result))
         } catch (e: Exception) {
             logger.error("Session request response received failure: $e")

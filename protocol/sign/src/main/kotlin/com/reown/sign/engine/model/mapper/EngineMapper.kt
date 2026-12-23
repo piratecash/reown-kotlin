@@ -132,7 +132,8 @@ internal fun SessionVO.toEngineDO(): EngineDO.Session =
         requiredNamespaces.toMapOfEngineNamespacesRequired(),
         optionalNamespaces?.toMapOfEngineNamespacesOptional(),
         sessionNamespaces.toMapOfEngineNamespacesSession(),
-        peerAppMetaData
+        peerAppMetaData,
+        ownerAccountId
     )
 
 @JvmSynthetic
@@ -144,7 +145,8 @@ internal fun SessionVO.toEngineDOSessionExtend(expiryVO: Expiry): EngineDO.Sessi
         requiredNamespaces.toMapOfEngineNamespacesRequired(),
         optionalNamespaces?.toMapOfEngineNamespacesOptional(),
         sessionNamespaces.toMapOfEngineNamespacesSession(),
-        selfAppMetaData
+        selfAppMetaData,
+        ownerAccountId
     )
 
 @JvmSynthetic

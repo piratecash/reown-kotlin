@@ -17,6 +17,7 @@ import com.reown.android.utils.toClient
 import com.reown.sign.client.Sign
 import com.reown.sign.common.model.Request
 import com.reown.sign.common.model.vo.clientsync.session.params.SignParams
+import com.reown.sign.common.model.vo.sequence.SessionVO
 import com.reown.sign.engine.model.EngineDO
 
 @JvmSynthetic
@@ -93,7 +94,8 @@ internal fun EngineDO.SessionRequest.toClientSessionRequest(): Sign.Model.Sessio
             id = request.id,
             method = request.method,
             params = request.params
-        )
+        ),
+        expiry = expiry?.seconds
     )
 
 @JvmSynthetic
@@ -249,8 +251,13 @@ internal fun EngineDO.Session.toClientActiveSession(): Sign.Model.Session =
         requiredNamespaces.toMapOfClientNamespacesProposal(),
         optionalNamespaces?.toMapOfClientNamespacesProposal(),
         namespaces.toMapOfClientNamespacesSession(),
-        peerAppMetaData?.toClient()
+        peerAppMetaData?.toClient(),
+        ownerAccountId
     )
+
+@JvmSynthetic
+internal fun SessionVO.toStoredSession(): Sign.Model.StoredSession =
+    Sign.Model.StoredSession(topic.value, ownerAccountId, isAcknowledged)
 
 @JvmSynthetic
 internal fun EngineDO.SessionExtend.toClientActiveSession(): Sign.Model.Session =
@@ -261,7 +268,8 @@ internal fun EngineDO.SessionExtend.toClientActiveSession(): Sign.Model.Session 
         requiredNamespaces.toMapOfClientNamespacesProposal(),
         optionalNamespaces?.toMapOfClientNamespacesProposal(),
         namespaces.toMapOfClientNamespacesSession(),
-        peerAppMetaData?.toClient()
+        peerAppMetaData?.toClient(),
+        ownerAccountId
     )
 
 @JvmSynthetic

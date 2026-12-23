@@ -32,12 +32,13 @@ internal class SessionStorageRepository(
     fun getListOfSessionVOsWithoutMetadata(): List<SessionVO> =
         sessionDaoQueries.getListOfSessionDaos(mapper = this@SessionStorageRepository::mapSessionDaoToSessionVO).executeAsList()
 
+    @JvmSynthetic
+    fun hasSession(topic: Topic): Boolean = sessionDaoQueries.hasTopic(topic.value).executeAsOneOrNull() != null
+
     // TODO: Maybe move this out and into SignValidator?
     @JvmSynthetic
     fun isSessionValid(topic: Topic): Boolean {
-        val hasTopic = sessionDaoQueries.hasTopic(topic.value).executeAsOneOrNull() != null
-
-        return if (hasTopic) {
+        return if (hasSession(topic)) {
             sessionDaoQueries.getExpiry(topic.value).executeAsOneOrNull()?.let { sessionExpiry ->
                 verifyExpiry(sessionExpiry, topic) {
                     sessionDaoQueries.deleteSession(topic.value)
@@ -80,7 +81,8 @@ internal class SessionStorageRepository(
                 is_acknowledged = isAcknowledged,
                 properties = properties,
                 scoped_properties = scopedProperties,
-                transport_type = transportType
+                transport_type = transportType,
+                owner_account_id = ownerAccountId
             )
         }
 
@@ -93,6 +95,11 @@ internal class SessionStorageRepository(
     @JvmSynthetic
     fun acknowledgeSession(topic: Topic) {
         sessionDaoQueries.acknowledgeSession(true, topic.value)
+    }
+
+    @JvmSynthetic
+    fun setSessionOwner(topic: Topic, ownerAccountId: String) {
+        sessionDaoQueries.updateSessionOwner(ownerAccountId, topic.value)
     }
 
     @JvmSynthetic
@@ -225,6 +232,7 @@ internal class SessionStorageRepository(
         properties: Map<String, String>?,
         transportType: TransportType?,
         scoped_properties: Map<String, String>?,
+        owner_account_id: String?,
     ): SessionVO {
         val sessionNamespaces: Map<String, Namespace.Session> = getSessionNamespaces(id)
         val requiredNamespaces: Map<String, Namespace.Proposal> = getRequiredNamespaces(id)
@@ -247,7 +255,8 @@ internal class SessionStorageRepository(
             properties = properties,
             scopedProperties = scoped_properties,
             pairingTopic = pairingTopic,
-            transportType = transportType
+            transportType = transportType,
+            ownerAccountId = owner_account_id
         )
     }
 

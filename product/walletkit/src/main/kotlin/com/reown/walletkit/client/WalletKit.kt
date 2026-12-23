@@ -157,7 +157,7 @@ object WalletKit {
         onSuccess: (Wallet.Params.SessionApprove) -> Unit = {},
         onError: (Wallet.Model.Error) -> Unit,
     ) {
-        val signParams = Sign.Params.Approve(params.proposerPublicKey, params.namespaces.toSign(), params.properties, params.scopedProperties, params.relayProtocol)
+        val signParams = Sign.Params.Approve(params.proposerPublicKey, params.namespaces.toSign(), params.properties, params.scopedProperties, params.relayProtocol, params.ownerAccountId)
         SignClient.approveSession(signParams, { onSuccess(params) }, { error -> onError(Wallet.Model.Error(error.throwable)) })
     }
 
@@ -303,6 +303,56 @@ object WalletKit {
     @Throws(IllegalStateException::class)
     fun getActiveSessionByTopic(topic: String): Wallet.Model.Session? {
         return SignClient.getActiveSessionByTopic(topic)?.toWallet()
+    }
+
+    /**
+     * Returns every stored session, including the ones the peer has not acknowledged yet.
+     *
+     * Caution: This function is blocking and runs on the current thread.
+     * It is advised that this function be called from background operation
+     */
+    @Throws(IllegalStateException::class)
+    fun getAllSessionsForMigration(): List<Wallet.Model.StoredSession> {
+        return SignClient.getAllSessionsForMigration().map { session -> session.toWallet() }
+    }
+
+    /**
+     * Does nothing when there is no such session: the peer can disconnect at any moment.
+     *
+     * Caution: This function is blocking and runs on the current thread.
+     * It is advised that this function be called from background operation
+     */
+    @Throws(IllegalStateException::class)
+    fun setSessionOwner(topic: String, accountId: String) {
+        SignClient.setSessionOwner(topic, accountId)
+    }
+
+    /**
+     * Deletes the session, its keys and its requests from the device. The peer is notified on a best-effort basis.
+     * Does nothing when there is no such session; throws when the storage fails, and can then be called again.
+     *
+     * Caution: This function is blocking and runs on the current thread.
+     * It is advised that this function be called from background operation
+     */
+    @Throws(IllegalStateException::class)
+    fun deleteSessionLocally(topic: String) {
+        SignClient.deleteSessionLocally(topic)
+    }
+
+    /**
+     * Same as [deleteSessionLocally] for every session of the owner, acknowledged or not.
+     */
+    @Throws(IllegalStateException::class)
+    fun deleteSessionsLocally(ownerAccountId: String) {
+        SignClient.deleteSessionsLocally(ownerAccountId)
+    }
+
+    /**
+     * Same as [deleteSessionLocally] for every stored session, including the ones without an owner.
+     */
+    @Throws(IllegalStateException::class)
+    fun deleteAllSessionsLocally() {
+        SignClient.deleteAllSessionsLocally()
     }
 
 

@@ -8,12 +8,14 @@ import com.reown.android.utils.cacao.CacaoSignerUtil;
 import com.reown.util.UtilFunctionsKt;
 
 import org.junit.Assert;
+import org.junit.Ignore;
 import org.junit.Test;
 import org.web3j.utils.Numeric;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 
+@Ignore("yttrium ships Android natives only: CacaoTest covers the same on a device")
 public class CacaoTestJvmTest {
     ArrayList<String> resources = new ArrayList<>();
     byte[] privateKey = UtilFunctionsKt.hexToBytes("305c6cde3846927892cd32762f6120539f3ec74c9e3a16b9b798b1e85351ae2a");

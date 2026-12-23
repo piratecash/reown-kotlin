@@ -12,6 +12,9 @@ interface KeyManagementRepository {
     @Throws(MissingKeyException::class)
     fun removeKeys(tag: String)
 
+    /** Removes the symmetric key, the key agreement and the self key pair of a session. Missing entries are ignored. */
+    fun removeSessionKeys(topic: Topic, self: PublicKey)
+
     fun getPublicKey(tag: String): PublicKey
     fun getSymmetricKey(tag: String): SymmetricKey
     fun getKeyPair(key: PublicKey): Pair<PublicKey, PrivateKey>

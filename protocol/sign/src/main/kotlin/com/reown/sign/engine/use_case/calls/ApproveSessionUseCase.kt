@@ -51,6 +51,7 @@ internal class ApproveSessionUseCase(
         sessionNamespaces: Map<String, EngineDO.Namespace.Session>,
         sessionProperties: Map<String, String>?,
         scopedProperties: Map<String, String>?,
+        ownerAccountId: String?,
         onSuccess: () -> Unit,
         onFailure: (Throwable) -> Unit
     ) = supervisorScope {
@@ -97,7 +98,8 @@ internal class ApproveSessionUseCase(
                     sessionNamespaces,
                     scopedProperties,
                     sessionProperties,
-                    pairingTopic
+                    pairingTopic,
+                    ownerAccountId
                 )
 
             sessionStorageRepository.insertSession(unacknowledgedSession, request.id)
@@ -155,6 +157,7 @@ internal interface ApproveSessionUseCaseInterface {
         sessionNamespaces: Map<String, EngineDO.Namespace.Session>,
         sessionProperties: Map<String, String>? = null,
         scopedProperties: Map<String, String>? = null,
+        ownerAccountId: String? = null,
         onSuccess: () -> Unit = {},
         onFailure: (Throwable) -> Unit = {},
     )

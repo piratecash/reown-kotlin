@@ -77,6 +77,7 @@ internal fun engineModule() = module {
             getPendingSessionRequests = get(),
             getSessionProposalsUseCase = get(),
             getSessionsUseCase = get(),
+            localSessionsUseCase = get(),
             onPingUseCase = get(),
             getVerifyContextByIdUseCase = get(),
             onSessionDeleteUseCase = get(),

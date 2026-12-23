@@ -26,12 +26,8 @@ internal class DisconnectSessionUseCase(
             return@supervisorScope onFailure(CannotFindSequenceForTopic("$NO_SEQUENCE_FOR_TOPIC_MESSAGE$topic"))
         }
 
-        val deleteParams = SignParams.DeleteParams(Reason.UserDisconnected.code, Reason.UserDisconnected.message)
-        val sessionDelete = SignRpc.SessionDelete(params = deleteParams)
-        val irnParams = IrnParams(Tags.SESSION_DELETE, Ttl(dayInSeconds), correlationId = sessionDelete.id)
-
         logger.log("Sending session disconnect on topic: $topic")
-        jsonRpcInteractor.publishJsonRpcRequest(Topic(topic), irnParams, sessionDelete,
+        jsonRpcInteractor.publishSessionDelete(Topic(topic),
             onSuccess = {
                 logger.log("Disconnect sent successfully on topic: $topic")
                 sessionStorageRepository.deleteSession(Topic(topic))
@@ -44,6 +40,14 @@ internal class DisconnectSessionUseCase(
             }
         )
     }
+}
+
+internal fun RelayJsonRpcInteractorInterface.publishSessionDelete(topic: Topic, onSuccess: () -> Unit, onFailure: (Throwable) -> Unit) {
+    val deleteParams = SignParams.DeleteParams(Reason.UserDisconnected.code, Reason.UserDisconnected.message)
+    val sessionDelete = SignRpc.SessionDelete(params = deleteParams)
+    val irnParams = IrnParams(Tags.SESSION_DELETE, Ttl(dayInSeconds), correlationId = sessionDelete.id)
+
+    publishJsonRpcRequest(topic, irnParams, sessionDelete, onSuccess = onSuccess, onFailure = onFailure)
 }
 
 internal interface DisconnectSessionUseCaseInterface {

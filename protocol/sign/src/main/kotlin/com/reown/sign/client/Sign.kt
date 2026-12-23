@@ -71,6 +71,8 @@ object Sign {
             val chainId: String?,
             val peerMetaData: Core.Model.AppMetaData?,
             val request: JSONRPCRequest,
+            /** Epoch seconds */
+            val expiry: Long? = null,
         ) : Model() {
 
             data class JSONRPCRequest(
@@ -158,9 +160,16 @@ object Sign {
             val optionalNamespaces: Map<String, Namespace.Proposal>?,
             val namespaces: Map<String, Namespace.Session>,
             val metaData: Core.Model.AppMetaData?,
+            val ownerAccountId: String? = null,
         ) : Model() {
             val redirect: String? = metaData?.redirect
         }
+
+        data class StoredSession(
+            val topic: String,
+            val ownerAccountId: String?,
+            val isAcknowledged: Boolean,
+        ) : Model()
 
         data class SessionEvent(
             val name: String,
@@ -355,6 +364,7 @@ object Sign {
             val properties: Map<String, String>? = null,
             val scopedProperties: Map<String, String>? = null,
             val relayProtocol: String? = null,
+            val ownerAccountId: String? = null,
         ) : Params()
 
         data class Reject(val proposerPublicKey: String, val reason: String) : Params()

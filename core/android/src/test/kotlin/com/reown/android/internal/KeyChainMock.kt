@@ -31,6 +31,8 @@ internal class KeyChainMock : KeyStore {
         mapOfKeys.remove(tag)
     }
 
+    override fun deleteKeysDurably(tags: List<String>) = tags.forEach(::deleteKeys)
+
     override fun checkKeys(tag: String): Boolean {
         return mapOfKeys.containsKey(tag)
     }

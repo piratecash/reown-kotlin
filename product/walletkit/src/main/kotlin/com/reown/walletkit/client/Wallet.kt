@@ -28,6 +28,7 @@ object Wallet {
             val properties: Map<String, String>? = null,
             val scopedProperties: Map<String, String>? = null,
             val relayProtocol: String? = null,
+            val ownerAccountId: String? = null,
         ) : Params()
 
         data class ApproveSessionAuthenticate(val id: Long, val auths: List<Model.Cacao>) : Params()
@@ -274,6 +275,8 @@ object Wallet {
             val chainId: String?,
             val peerMetaData: Core.Model.AppMetaData?,
             val request: JSONRPCRequest,
+            /** Epoch seconds */
+            val expiry: Long? = null,
         ) : Model() {
 
             data class JSONRPCRequest(
@@ -411,9 +414,16 @@ object Wallet {
             val optionalNamespaces: Map<String, Namespace.Proposal>?,
             val namespaces: Map<String, Namespace.Session>,
             val metaData: Core.Model.AppMetaData?,
+            val ownerAccountId: String? = null,
         ) : Model() {
             val redirect: String? = metaData?.redirect
         }
+
+        data class StoredSession(
+            val topic: String,
+            val ownerAccountId: String?,
+            val isAcknowledged: Boolean,
+        ) : Model()
 
         data class PendingSessionRequest(
             val requestId: Long,

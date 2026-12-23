@@ -59,6 +59,7 @@ internal fun requestsModule() = module {
             sessionStorageRepository = get(),
             jsonRpcInteractor = get(),
             resolveAttestationIdUseCase = get(),
+            verifyContextStorageRepository = get(),
             logger = get(named(AndroidCommonDITags.LOGGER)),
             insertEventUseCase = get<InsertEventUseCase>(),
             clientId = get(named(AndroidCommonDITags.CLIENT_ID)),

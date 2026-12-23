@@ -120,6 +120,36 @@ interface SignInterface {
      * Caution: This function is blocking and runs on the current thread.
      * It is advised that this function be called from background operation
      */
+    fun getAllSessionsForMigration(): List<Sign.Model.StoredSession>
+
+    /**
+     * Caution: This function is blocking and runs on the current thread.
+     * It is advised that this function be called from background operation
+     */
+    fun setSessionOwner(topic: String, accountId: String)
+
+    /**
+     * Caution: This function is blocking and runs on the current thread.
+     * It is advised that this function be called from background operation
+     */
+    fun deleteSessionLocally(topic: String)
+
+    /**
+     * Caution: This function is blocking and runs on the current thread.
+     * It is advised that this function be called from background operation
+     */
+    fun deleteSessionsLocally(ownerAccountId: String)
+
+    /**
+     * Caution: This function is blocking and runs on the current thread.
+     * It is advised that this function be called from background operation
+     */
+    fun deleteAllSessionsLocally()
+
+    /**
+     * Caution: This function is blocking and runs on the current thread.
+     * It is advised that this function be called from background operation
+     */
     fun getPendingSessionRequests(topic: String): List<Sign.Model.SessionRequest>
 
     /**

@@ -109,6 +109,20 @@ internal class BouncyCastleCryptoRepositoryTest {
     }
 
     @Test
+    fun removeSessionKeys_storedSession_removesOnlyKeysOfThatSession() {
+        val peerKey = PublicKey("ff7a7d5767c362b0a17ad92299ebdb7831dcbd9a56959c01368c7404543b3342")
+        val topic = sut.generateTopicFromKeyAgreement(publicKey, peerKey)
+        val otherSelf = sut.generateAndStoreX25519KeyPair()
+        val otherTopic = sut.generateTopicFromKeyAgreement(otherSelf, peerKey)
+
+        sut.removeSessionKeys(topic, publicKey)
+
+        fun tags(topic: Topic, self: PublicKey) = listOf(topic.value, "key_agreement/${topic.value}", self.keyAsHex)
+        assertEquals(emptyList<String>(), tags(topic, publicKey).filter(keyChain::checkKeys))
+        assertEquals(tags(otherTopic, otherSelf), tags(otherTopic, otherSelf).filter(keyChain::checkKeys))
+    }
+
+    @Test
     fun `Derived PublicKey from previously generated PrivateKey is correct`() {
         val publicKey = sut.generateAndStoreEd25519KeyPair()
         val (_, privateKey) = sut.getKeyPair(publicKey)

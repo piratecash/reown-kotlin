@@ -5,6 +5,7 @@ import com.reown.android.internal.common.model.TransportType
 import com.reown.android.internal.common.model.Validation
 import com.reown.android.internal.common.model.WCRequest
 import com.reown.android.internal.common.model.type.ClientParams
+import com.reown.android.internal.common.scope
 import com.reown.android.internal.common.storage.verify.VerifyContextStorageRepository
 import com.reown.android.verify.client.VerifyInterface
 import com.reown.android.verify.domain.ResolveAttestationIdUseCase
@@ -20,7 +21,11 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
 import junit.framework.TestCase.assertEquals
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 
 class ResolveAttestationUseCaseTest {
@@ -28,9 +33,20 @@ class ResolveAttestationUseCaseTest {
     private var repository: VerifyContextStorageRepository = mockk()
     private var resolveAttestationIdUseCase: ResolveAttestationIdUseCase
     private val verifyUrl = "https://verify.test.url"
+    private val sdkScope = scope
 
     init {
         resolveAttestationIdUseCase = ResolveAttestationIdUseCase(verifyInterface, repository, verifyUrl)
+    }
+
+    @Before
+    fun setUp() {
+        scope = CoroutineScope(Dispatchers.Unconfined)
+    }
+
+    @After
+    fun tearDown() {
+        scope = sdkScope
     }
 
     data class TestParams(val test: String = "test") : ClientParams

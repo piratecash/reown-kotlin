@@ -40,15 +40,14 @@ internal class BouncyCastleKeyManagementRepository(private val keyChain: KeyStor
 
     @Throws(MissingKeyException::class)
     override fun getSelfPublicFromKeyAgreement(topic: Topic): PublicKey {
-        val tag = "$KEY_AGREEMENT_CONTEXT${topic.value}"
+        val tag = keyAgreementTag(topic)
         val (selfPublic, _) = keyChain.getKeys(tag) ?: throw MissingKeyException("No key pair for tag: $tag")
 
         return PublicKey(selfPublic)
     }
 
     override fun setKeyAgreement(topic: Topic, self: PublicKey, peer: PublicKey) {
-        val tag = "$KEY_AGREEMENT_CONTEXT${topic.value}"
-        keyChain.setKeys(tag, self, peer)
+        keyChain.setKeys(keyAgreementTag(topic), self, peer)
     }
 
     override fun generateAndStoreEd25519KeyPair(): PublicKey {
@@ -113,6 +112,10 @@ internal class BouncyCastleKeyManagementRepository(private val keyChain: KeyStor
         }
     }
 
+    override fun removeSessionKeys(topic: Topic, self: PublicKey) {
+        keyChain.deleteKeysDurably(listOf(topic.value, keyAgreementTag(topic), self.keyAsHex))
+    }
+
     override fun setKeyPair(publicKey: PublicKey, privateKey: PrivateKey) {
         keyChain.setKeys(publicKey.keyAsHex, publicKey, privateKey)
     }
@@ -123,6 +126,8 @@ internal class BouncyCastleKeyManagementRepository(private val keyChain: KeyStor
 
         return Pair(PublicKey(publicKeyHex), PrivateKey(privateKeyHex))
     }
+
+    private fun keyAgreementTag(topic: Topic): String = "$KEY_AGREEMENT_CONTEXT${topic.value}"
 
     private fun createSymmetricKey(): ByteArray {
         val keyGenerator: KeyGenerator = KeyGenerator.getInstance(AES)

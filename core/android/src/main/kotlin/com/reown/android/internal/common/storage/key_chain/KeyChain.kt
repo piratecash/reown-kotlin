@@ -33,6 +33,12 @@ internal class KeyChain(private val sharedPreferences: SharedPreferences) : KeyS
         }
     }
 
+    override fun deleteKeysDurably(tags: List<String>) {
+        val editor = sharedPreferences.edit()
+        tags.forEach { tag -> editor.remove(tag) }
+        check(editor.commit()) { "Failed to delete keys from the storage" }
+    }
+
     override fun checkKeys(tag: String): Boolean {
         return sharedPreferences.contains(tag)
     }

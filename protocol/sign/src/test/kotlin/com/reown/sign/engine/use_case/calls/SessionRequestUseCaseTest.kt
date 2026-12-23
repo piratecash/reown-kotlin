@@ -27,6 +27,7 @@ import io.mockk.every
 import io.mockk.invoke
 import io.mockk.just
 import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.runTest
 import org.json.JSONArray
 import org.json.JSONObject
@@ -63,6 +64,7 @@ class SessionRequestUseCaseTest {
     fun setUp() {
         every { logger.error(any() as String) } answers { }
         every { logger.error(any() as Exception) } answers { }
+        every { jsonRpcInteractor.peerResponse } returns MutableSharedFlow()
     }
 
     @Test

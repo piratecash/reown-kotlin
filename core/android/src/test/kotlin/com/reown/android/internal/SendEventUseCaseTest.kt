@@ -1,6 +1,7 @@
 package com.reown.android.internal
 
 import com.reown.android.internal.common.di.AndroidCommonDITags
+import com.reown.android.internal.common.scope
 import com.reown.android.internal.common.wcKoinApp
 import com.reown.android.pulse.data.PulseService
 import com.reown.android.pulse.domain.SendEventUseCase
@@ -15,6 +16,7 @@ import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -40,17 +42,20 @@ class SendEventUseCaseTest : KoinTest {
     private val bundleId: String = "testBundleId"
     private lateinit var useCase: SendEventUseCase
     private val testDispatcher = StandardTestDispatcher()
+    private val sdkScope = scope
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
+        scope = CoroutineScope(testDispatcher)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @After
     fun tearDown() {
         Dispatchers.resetMain()
+        scope = sdkScope
         stopKoin()
     }
 
