@@ -1,9 +1,10 @@
 plugins {
     id("com.android.library")
-    id(libs.plugins.kotlin.android.get().pluginId)
+    id(libs.plugins.kotlin.multiplatform.get().pluginId)
     alias(libs.plugins.sqlDelight)
     alias(libs.plugins.google.ksp)
     id("jacoco-report")
+    `maven-publish`
 }
 
 project.apply {
@@ -51,19 +52,13 @@ android {
         targetCompatibility = jvmVersion
     }
 
+    // The Kotlin plugin adds only the Kotlin directory of androidUnitTest
+    sourceSets.getByName("test").java.srcDir("src/androidUnitTest/java")
+
     packaging {
         jniLibs.pickFirsts.add("lib/arm64-v8a/libuniffi_yttrium.so")
         jniLibs.pickFirsts.add("lib/armeabi-v7a/libuniffi_yttrium.so")
         jniLibs.pickFirsts.add("lib/x86_64/libuniffi_yttrium.so")
-    }
-
-    kotlinOptions {
-        jvmTarget = jvmVersion.toString()
-        freeCompilerArgs = listOf("-Xcontext-receivers")
-    }
-
-    sourceSets {
-        getByName("test").resources.srcDirs("src/test/resources")
     }
 
     buildFeatures {
@@ -86,51 +81,86 @@ sqldelight {
     databases {
         create("AndroidCoreDatabase") {
             packageName.set("com.reown.android.sdk.core")
-            schemaOutputDirectory.set(file("src/main/sqldelight/databases"))
+            srcDirs.setFrom("src/commonMain/sqldelight")
+            schemaOutputDirectory.set(file("src/commonMain/sqldelight/databases"))
 //            generateAsync.set(true) // TODO: Enable once all repository methods have been converted to suspend functions
             verifyMigrations.set(true)
         }
     }
 }
 
-dependencies {
-    debugApi(project(":foundation"))
-    releaseApi("com.reown:foundation:$FOUNDATION_VERSION")
-
-    // Use specific yttrium version for CI builds, default version for local builds
-    // Release builds use stable version, regular CI builds use CI version for e2e tests
-    val yttriumVersion = if (System.getenv("IS_RELEASE_BUILD") == "true") {
-        "0.9.55" // Use stable version for release builds
-    } else if (System.getenv("CI") == "true") {
-        System.getenv("YTTRIUM_CI_VERSION") ?: "0.0.20-ci" // Use CI version for e2e tests
-    } else {
-        "0.9.55" // Use stable version for local builds
+val generateDesktopSdkVersion by tasks.registering {
+    val sdkVersion = CORE_VERSION
+    val outputDirectory = layout.buildDirectory.dir("generated/desktopSdkVersion")
+    inputs.property("sdkVersion", sdkVersion)
+    outputs.dir(outputDirectory)
+    doLast {
+        outputDirectory.get().file("DesktopSdkVersion.kt").asFile
+            .writeText("package com.reown.android.internal\n\ninternal const val DESKTOP_SDK_VERSION = \"$sdkVersion\"\n")
     }
-    api("com.github.reown-com:yttrium:$yttriumVersion") //unspecified
-    implementation("net.java.dev.jna:jna:5.15.0@aar")
+}
 
-    api(libs.coroutines)
-    implementation(libs.scarlet.android)
-    implementation(libs.bundles.sqlDelight)
-    //noinspection UseTomlInstead
-    api("net.zetetic:sqlcipher-android:4.6.1@aar")
-    implementation(libs.relinker)
-    api(libs.androidx.security)
-    api(libs.koin.android)
-    api(libs.timber)
-    ksp(libs.moshi.ksp)
-    api(libs.web3jCrypto)
-    api(libs.bundles.kethereum)
-    api(libs.bundles.retrofit)
-    api(libs.beagle.logOkhttp)
+kotlin {
+    compilerOptions { freeCompilerArgs.add("-Xcontext-receivers") }
 
-    testImplementation(libs.bundles.androidxTest)
-    testImplementation(libs.robolectric)
-    testImplementation(libs.json)
-    testImplementation(libs.coroutines.test)
-    testImplementation(libs.bundles.scarlet.test)
-    testImplementation(libs.bundles.sqlDelight.test)
-    testImplementation(libs.koin.test)
+    sourceSets {
+        val jvmCommonMain by getting
+        val jvmCommonTest by getting
+        val desktopMain by getting
+        val desktopTest by getting
+
+        jvmCommonMain.dependencies {
+            api(project(":foundation"))
+
+            api(libs.coroutines.core)
+            api(libs.koin.jvm)
+            api(libs.web3jCrypto)
+            api(libs.bundles.retrofit)
+            implementation(libs.androidx.annotation)
+            implementation(libs.bundles.sqlDelight.jvm)
+        }
+        androidMain.dependencies {
+            api("com.github.reown-com:yttrium:0.9.55")
+            implementation("net.java.dev.jna:jna:5.15.0@aar")
+
+            api(libs.coroutines)
+            implementation(libs.scarlet.android)
+            implementation(libs.sqlDelight.android)
+            //noinspection UseTomlInstead
+            api("net.zetetic:sqlcipher-android:4.6.1@aar")
+            implementation(libs.relinker)
+            api(libs.androidx.security)
+            api(libs.koin.android)
+            api(libs.timber)
+            api(libs.bundles.kethereum)
+            api(libs.beagle.logOkhttp)
+        }
+        desktopMain.kotlin.srcDir(generateDesktopSdkVersion)
+        desktopMain.dependencies {
+            api(libs.androidx.sqlite)
+            implementation(libs.json)
+        }
+
+        jvmCommonTest.dependencies {
+            implementation(libs.json)
+            implementation(libs.coroutines.test)
+            implementation(libs.bundles.scarlet.test)
+            implementation(libs.bundles.sqlDelight.test)
+            implementation(libs.koin.test)
+        }
+        androidUnitTest.dependencies {
+            implementation(libs.bundles.androidxTest)
+            implementation(libs.robolectric)
+        }
+        desktopTest.dependencies {
+            implementation(libs.androidx.sqlite.bundled)
+        }
+    }
+}
+
+dependencies {
+    add("kspAndroid", libs.moshi.ksp)
+    add("kspDesktop", libs.moshi.ksp)
 
     androidTestImplementation(libs.mockk.android)
     androidTestImplementation(libs.coroutines.test)

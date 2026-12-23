@@ -5,6 +5,7 @@ plugins {
     id(libs.plugins.javaLibrary.get().pluginId)
     id(libs.plugins.kotlin.jvm.get().pluginId)
     alias(libs.plugins.google.ksp)
+    `maven-publish`
 }
 
 project.apply {
@@ -29,6 +30,11 @@ tasks.withType<Test> {
     systemProperty("TEST_RELAY_URL", System.getenv("TEST_RELAY_URL"))
     systemProperty("TEST_PROJECT_ID", System.getenv("TEST_PROJECT_ID"))
     systemProperty("TEST_PROJECT_ID2", System.getenv("TEST_PROJECT_ID2"))
+
+    // Needs a live relay: runs only when TEST_RELAY_URL and the project ids are provided
+    if (System.getenv("TEST_RELAY_URL") == null) {
+        exclude("**/RelayTest*")
+    }
 }
 
 dependencies {

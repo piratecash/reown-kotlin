@@ -20,8 +20,9 @@ private val fileFilter = mutableSetOf(
 )
 private val sourceDirectoriesTree = fileTree("${project.projectDir}") {
     include(
-        "src/main/**",
-        "src/debug/**",
+        "src/commonMain/**",
+        "src/jvmCommonMain/**",
+        "src/androidMain/**",
     )
 }
 private val classDirectoriesTree = fileTree("${project.layout.buildDirectory}") {
@@ -46,8 +47,8 @@ tasks {
         reports {
             xml.required.set(true)
             html.required.set(true)
-            html.outputLocation.set(file("${layout.buildDirectory}/reports/jacoco/html"))
-            xml.outputLocation.set(file("${layout.buildDirectory}/reports/jacoco/xml/jacoco.xml"))
+            html.outputLocation.set(layout.buildDirectory.dir("reports/jacoco/html"))
+            xml.outputLocation.set(layout.buildDirectory.file("reports/jacoco/xml/jacoco.xml"))
         }
         sourceDirectories.setFrom(sourceDirectoriesTree)
         classDirectories.setFrom(files(classDirectoriesTree))

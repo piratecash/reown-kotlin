@@ -1,0 +1,5 @@
+-- migrates 13db to 14db
+
+-- CREATE V14 SCHEMA
+
+ALTER TABLE SessionDao ADD COLUMN owner_account_id TEXT;

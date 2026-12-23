@@ -1,8 +1,9 @@
 plugins {
     id("com.android.library")
-    id(libs.plugins.kotlin.android.get().pluginId)
+    id(libs.plugins.kotlin.multiplatform.get().pluginId)
     alias(libs.plugins.google.ksp)
     id("jacoco-report")
+    `maven-publish`
 }
 
 project.apply {
@@ -44,31 +45,45 @@ android {
         targetCompatibility = jvmVersion
     }
 
-    kotlinOptions {
-        jvmTarget = jvmVersion.toString()
-        freeCompilerArgs = freeCompilerArgs + "-opt-in=kotlin.time.ExperimentalTime"
-    }
-
     buildFeatures {
         buildConfig = true
     }
 }
 
+kotlin {
+    compilerOptions { optIn.add("kotlin.time.ExperimentalTime") }
+
+    sourceSets {
+        val jvmCommonMain by getting
+        val jvmCommonTest by getting
+        val desktopTest by getting
+
+        commonMain.dependencies {
+            api(project(":core:android"))
+            implementation(project(":protocol:sign"))
+        }
+        jvmCommonMain.dependencies {
+            implementation(libs.androidx.annotation)
+        }
+
+        jvmCommonTest.dependencies {
+            implementation(libs.json)
+            implementation(libs.coroutines.test)
+            implementation(libs.bundles.scarlet.test)
+            implementation(libs.bundles.sqlDelight.test)
+            implementation(libs.koin.test)
+        }
+        androidUnitTest.dependencies {
+            implementation(libs.bundles.androidxTest)
+            implementation(libs.robolectric)
+        }
+        desktopTest.dependencies {
+            implementation(libs.androidx.sqlite.bundled)
+        }
+    }
+}
+
 dependencies {
-    debugImplementation(project(":core:android"))
-    debugImplementation(project(":protocol:sign"))
-
-    releaseImplementation("com.reown:android-core:$CORE_VERSION")
-    releaseImplementation("com.reown:sign:$SIGN_VERSION")
-
-    testImplementation(libs.bundles.androidxTest)
-    testImplementation(libs.robolectric)
-    testImplementation(libs.json)
-    testImplementation(libs.coroutines.test)
-    testImplementation(libs.bundles.scarlet.test)
-    testImplementation(libs.bundles.sqlDelight.test)
-    testImplementation(libs.koin.test)
-
     androidTestImplementation(libs.mockk.android)
     androidTestImplementation(libs.coroutines.test)
     androidTestImplementation(libs.core)
