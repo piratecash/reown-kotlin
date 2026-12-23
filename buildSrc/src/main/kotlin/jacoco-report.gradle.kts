@@ -20,8 +20,9 @@ private val fileFilter = mutableSetOf(
 )
 private val sourceDirectoriesTree = fileTree("${project.projectDir}") {
     include(
-        "src/main/**",
-        "src/debug/**",
+        "src/commonMain/**",
+        "src/jvmCommonMain/**",
+        "src/androidMain/**",
     )
 }
 private val classDirectoriesTree = fileTree("${project.layout.buildDirectory}") {

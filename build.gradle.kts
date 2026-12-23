@@ -1,6 +1,7 @@
-import com.android.build.api.dsl.LibraryExtension
 import com.android.build.gradle.BaseExtension
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
@@ -82,12 +83,6 @@ subprojects {
                         add("META-INF/NOTICE.md")
                     }
                 }
-
-                dependencies {
-                    add("testImplementation", libs.mockk)
-                    add("testImplementation", libs.jUnit)
-                    add("testRuntimeOnly", libs.jUnit.engine)
-                }
             }
         }
 
@@ -104,32 +99,80 @@ subprojects {
         useJUnitPlatform()
     }
 
-    plugins.withId("com.android.library") {
-        extensions.configure<LibraryExtension> {
-            publishing {
-                singleVariant("release") { withSourcesJar() }
-            }
-        }
-        publishKitModule(componentName = "release")
+    plugins.withId("org.jetbrains.kotlin.multiplatform") {
+        configureMultiplatformModule()
     }
 
     plugins.withId("java-library") {
         extensions.configure<JavaPluginExtension> { withSourcesJar() }
-        publishKitModule(componentName = "java")
+        // The artifact id appears only after the module script is evaluated
+        afterEvaluate {
+            extensions.configure<PublishingExtension> {
+                publications.create<MavenPublication>("release") {
+                    from(components["java"])
+                    artifactId = publishArtifactId
+                }
+            }
+        }
+    }
+
+    plugins.withId("maven-publish") {
+        afterEvaluate {
+            extensions.configure<PublishingExtension> {
+                publications.withType<MavenPublication>().configureEach {
+                    groupId = "com.github.piratecash.reown-kotlin"
+                    version = libraryVersion
+                }
+            }
+        }
     }
 }
 
-fun Project.publishKitModule(componentName: String) {
-    // The Android component and the artifact id appear only after the module script is evaluated
-    afterEvaluate {
-        extensions.configure<PublishingExtension> {
-            publications.create<MavenPublication>("release") {
-                from(components[componentName])
-                groupId = "com.github.piratecash.reown-kotlin"
-                artifactId = extra[KEY_PUBLISH_ARTIFACT_ID].toString()
-                version = libraryVersion
+val Project.publishArtifactId: String get() = extra[KEY_PUBLISH_ARTIFACT_ID].toString()
+
+/** Android + desktop JVM. The root artifact keeps the pre-multiplatform id, so existing consumers resolve unchanged. */
+@OptIn(ExperimentalKotlinGradlePluginApi::class)
+fun Project.configureMultiplatformModule() {
+    extensions.configure<KotlinMultiplatformExtension> {
+        androidTarget { publishLibraryVariants("release") }
+        jvm("desktop")
+
+        compilerOptions { freeCompilerArgs.add("-Xexpect-actual-classes") }
+
+        applyDefaultHierarchyTemplate {
+            common {
+                group("jvmCommon") {
+                    withAndroidTarget()
+                    withJvm()
+                }
             }
         }
+
+        sourceSets.named { it == "jvmCommonTest" }.configureEach {
+            dependencies {
+                implementation(libs.mockk)
+                implementation(libs.jUnit)
+                runtimeOnly(libs.jUnit.engine)
+            }
+        }
+    }
+
+    tasks.withType<JavaCompile>().named { it.startsWith("compileDesktop") }.configureEach {
+        sourceCompatibility = jvmVersion.toString()
+        targetCompatibility = jvmVersion.toString()
+    }
+
+    // The artifact id appears only after the module script is evaluated
+    afterEvaluate {
+        extensions.configure<KotlinMultiplatformExtension> {
+            androidTarget { mavenPublication { artifactId = "$publishArtifactId-android" } }
+            jvm("desktop") { mavenPublication { artifactId = "$publishArtifactId-desktop" } }
+        }
+        extensions.configure<PublishingExtension> {
+            publications.named<MavenPublication>("kotlinMultiplatform") { artifactId = publishArtifactId }
+        }
+        // AGP's "test" covers Android only
+        tasks.named("test") { dependsOn("desktopTest") }
     }
 }
 

@@ -1,6 +1,6 @@
 plugins {
     id(libs.plugins.android.library.get().pluginId)
-    id(libs.plugins.kotlin.android.get().pluginId)
+    id(libs.plugins.kotlin.multiplatform.get().pluginId)
     alias(libs.plugins.sqlDelight)
     alias(libs.plugins.google.ksp)
     id("jacoco-report")
@@ -65,11 +65,6 @@ android {
         targetCompatibility = jvmVersion
     }
 
-    kotlinOptions {
-        jvmTarget = jvmVersion.toString()
-        freeCompilerArgs = freeCompilerArgs + "-opt-in=kotlin.time.ExperimentalTime"
-    }
-
     testOptions {
         execution = "ANDROIDX_TEST_ORCHESTRATOR"
 
@@ -90,7 +85,8 @@ sqldelight {
     databases {
         create("SignDatabase") {
             packageName.set("com.reown.sign")
-            schemaOutputDirectory.set(file("src/main/sqldelight/databases"))
+            srcDirs.setFrom("src/commonMain/sqldelight")
+            schemaOutputDirectory.set(file("src/commonMain/sqldelight/databases"))
 //            generateAsync.set(true) // TODO: Enable once all repository methods have been converted to suspend functions
             verifyMigrations.set(true)
             verifyDefinitions.set(true)
@@ -98,21 +94,50 @@ sqldelight {
     }
 }
 
+kotlin {
+    compilerOptions { optIn.add("kotlin.time.ExperimentalTime") }
+
+    sourceSets {
+        val jvmCommonMain by getting
+        val jvmCommonTest by getting
+        val desktopMain by getting
+        val desktopTest by getting
+
+        commonMain.dependencies {
+            api(project(":core:android"))
+        }
+        jvmCommonMain.dependencies {
+            implementation("org.msgpack:msgpack-core:0.9.1")
+            implementation(libs.androidx.annotation)
+            implementation(libs.bundles.sqlDelight.jvm)
+        }
+        androidMain.dependencies {
+            implementation(libs.sqlDelight.android)
+        }
+        desktopMain.dependencies {
+            implementation(libs.json)
+        }
+
+        jvmCommonTest.dependencies {
+            implementation(libs.json)
+            implementation(libs.coroutines.test)
+            implementation(libs.bundles.scarlet.test)
+            implementation(libs.bundles.sqlDelight.test)
+            implementation(libs.koin.test)
+        }
+        androidUnitTest.dependencies {
+            implementation(libs.bundles.androidxTest)
+            implementation(libs.robolectric)
+        }
+        desktopTest.dependencies {
+            implementation(libs.androidx.sqlite.bundled)
+        }
+    }
+}
+
 dependencies {
-    api(project(":core:android"))
-
-    implementation("org.msgpack:msgpack-core:0.9.1")
-
-    ksp(libs.moshi.ksp)
-    implementation(libs.bundles.sqlDelight)
-
-    testImplementation(libs.bundles.androidxTest)
-    testImplementation(libs.robolectric)
-    testImplementation(libs.json)
-    testImplementation(libs.coroutines.test)
-    testImplementation(libs.bundles.scarlet.test)
-    testImplementation(libs.bundles.sqlDelight.test)
-    testImplementation(libs.koin.test)
+    add("kspAndroid", libs.moshi.ksp)
+    add("kspDesktop", libs.moshi.ksp)
 
     androidTestUtil(libs.androidx.testOrchestrator)
     androidTestImplementation(libs.bundles.androidxAndroidTest)
