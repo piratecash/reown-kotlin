@@ -13,7 +13,12 @@ val excludedDirs = listOf(
     "docs",
     "licenses",
     "walletconnectv2",
-    ".kotlin"
+    ".kotlin",
+    // Not part of the fork: only foundation, core, sign and walletkit are built
+    "notify",
+    "appkit",
+    "modal",
+    "bom"
 )
 // TODO: Add to rootModules when new module is added to the project root directory
 val rootModules = listOf("foundation")

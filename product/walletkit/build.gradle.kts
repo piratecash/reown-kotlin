@@ -3,6 +3,7 @@ plugins {
     id(libs.plugins.kotlin.android.get().pluginId)
     alias(libs.plugins.google.ksp)
     id("jacoco-report")
+    `maven-publish`
 }
 
 project.apply {
@@ -55,11 +56,8 @@ android {
 }
 
 dependencies {
-    debugImplementation(project(":core:android"))
-    debugImplementation(project(":protocol:sign"))
-
-    releaseImplementation("com.reown:android-core:$CORE_VERSION")
-    releaseImplementation("com.reown:sign:$SIGN_VERSION")
+    api(project(":core:android"))
+    implementation(project(":protocol:sign"))
 
     testImplementation(libs.bundles.androidxTest)
     testImplementation(libs.robolectric)

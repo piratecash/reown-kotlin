@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.sqlDelight)
     alias(libs.plugins.google.ksp)
     id("jacoco-report")
+    `maven-publish`
 }
 
 project.apply {
@@ -98,8 +99,7 @@ sqldelight {
 }
 
 dependencies {
-    debugImplementation(project(":core:android"))
-    releaseImplementation("com.reown:android-core:$CORE_VERSION")
+    api(project(":core:android"))
 
     implementation("org.msgpack:msgpack-core:0.9.1")
 

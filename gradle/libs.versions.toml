@@ -19,7 +19,6 @@ accompanist = "0.34.0"
 
 coroutines = "1.8.1"
 sqlDelight = "2.0.2"
-dokka = "1.9.20"
 moshi = "1.15.2"
 googleService = "4.4.2"
 scarlet = "1.0.2"
@@ -183,7 +182,6 @@ kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-parcelize = { id = "org.jetbrains.kotlin.plugin.parcelize", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
-nexusPublish = { id = "io.github.gradle-nexus.publish-plugin", version = "1.3.0" }
 sonarqube = { id = "org.sonarqube", version = "4.4.1.3373" }
 google-ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 
