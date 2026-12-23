@@ -23,12 +23,14 @@ class DesktopSignInitializationTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private val database by lazy { File(folder.root, DatabaseConfig().SIGN_SDK_DB_NAME) }
+    private lateinit var directory: File
+    private val database get() = File(directory, DatabaseConfig().SIGN_SDK_DB_NAME)
     private val errors = mutableListOf<Throwable>()
 
     @Before
     fun setUp() {
         wcKoinApp = KoinApplication.init()
+        directory = folder.root
     }
 
     @Test
@@ -47,7 +49,8 @@ class DesktopSignInitializationTest {
 
         snapshots.forEach { snapshot ->
             wcKoinApp = KoinApplication.init()
-            folder.root.listFiles().orEmpty().forEach(File::delete)
+            // The previous SDK instance has no shutdown and still uses its files
+            directory = folder.newFolder()
             snapshot.copyTo(database)
             onDatabase("PRAGMA user_version = ${snapshot.nameWithoutExtension}") {}
 
@@ -74,7 +77,7 @@ class DesktopSignInitializationTest {
     private fun start(): SignProtocol {
         val core = CoreProtocol(wcKoinApp)
         core.initialize(
-            platform = DesktopPlatform(folder.root, BundledSQLiteDriver(), applicationId = "cash.p.test", userAgentOs = "test-os"),
+            platform = DesktopPlatform(directory, BundledSQLiteDriver(), applicationId = "cash.p.test", userAgentOs = "test-os"),
             metaData = Core.Model.AppMetaData(name = "name", description = "", url = "https://p.cash", icons = emptyList(), redirect = null),
             relayServerUrl = "ws://127.0.0.1:1?projectId=project",
             telemetryEnabled = false,
